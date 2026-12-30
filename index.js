@@ -1,6 +1,7 @@
 require("dotenv").config();
 const http = require("http");
 const https = require("https");
+const urlMod = require("url");
 const {
   Client,
   GatewayIntentBits,
@@ -23,6 +24,7 @@ const SCRIPT_OWNER = "hopoffnn-collab";
 const SCRIPT_REPO = "cc-hub";
 const SCRIPT_PATH = "script.lua";
 const PUBLIC_RAW = `https://raw.githubusercontent.com/${SCRIPT_OWNER}/${SCRIPT_REPO}/main/${SCRIPT_PATH}`;
+const SCRIPT_KEY = process.env.SCRIPT_KEY || "nx9k2p7q4w";
 
 if (!TOKEN) {
   console.error("Missing DISCORD_TOKEN");
@@ -169,8 +171,13 @@ client.on("interactionCreate", async (interaction) => {
 });
 
 http.createServer((req, res) => {
-  const url = req.url.split("?")[0];
-  if (url === "/script.lua" || url === "/s") {
+  const parsed = urlMod.parse(req.url, true);
+  const path = parsed.pathname;
+  if (path === "/script.lua" || path === "/s") {
+    if (parsed.query.k !== SCRIPT_KEY) {
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      return res.end("not found");
+    }
     if (!SCRIPT_BODY) {
       res.writeHead(503, { "Content-Type": "text/plain" });
       return res.end("script not ready");
