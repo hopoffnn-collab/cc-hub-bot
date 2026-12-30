@@ -22,6 +22,7 @@ const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 const SCRIPT_OWNER = "hopoffnn-collab";
 const SCRIPT_REPO = "cc-hub";
 const SCRIPT_PATH = "script.lua";
+const PUBLIC_RAW = `https://raw.githubusercontent.com/${SCRIPT_OWNER}/${SCRIPT_REPO}/main/${SCRIPT_PATH}`;
 
 if (!TOKEN) {
   console.error("Missing DISCORD_TOKEN");
@@ -30,36 +31,30 @@ if (!TOKEN) {
 
 let SCRIPT_BODY = "";
 
-function fetchPrivateScript() {
+function fetchScript() {
   return new Promise((resolve, reject) => {
+    const url = new URL(PUBLIC_RAW);
     const opts = {
-      hostname: "api.github.com",
-      path: `/repos/${SCRIPT_OWNER}/${SCRIPT_REPO}/contents/${SCRIPT_PATH}`,
-      headers: {
-        "User-Agent": "cc-hub-bot",
-        Accept: "application/vnd.github.raw",
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-      },
+      hostname: url.hostname,
+      path: url.pathname,
+      headers: { "User-Agent": "cc-hub-bot" },
     };
+    if (GITHUB_TOKEN) opts.headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
     https.get(opts, (res) => {
       let data = "";
       res.on("data", (c) => (data += c));
       res.on("end", () => {
         if (res.statusCode === 200) resolve(data);
-        else reject(new Error(`github ${res.statusCode}: ${data.slice(0, 200)}`));
+        else reject(new Error(`fetch ${res.statusCode}: ${data.slice(0, 200)}`));
       });
     }).on("error", reject);
   });
 }
 
 async function loadScript() {
-  if (!GITHUB_TOKEN) {
-    console.warn("no GITHUB_TOKEN, script will not load");
-    return;
-  }
   try {
-    SCRIPT_BODY = await fetchPrivateScript();
-    console.log("private script loaded", SCRIPT_BODY.length);
+    SCRIPT_BODY = await fetchScript();
+    console.log("script loaded", SCRIPT_BODY.length);
   } catch (e) {
     console.warn("script fetch failed:", e.message);
   }
