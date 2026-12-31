@@ -10,11 +10,16 @@ const {
   PermissionFlagsBits,
   ChannelType,
   PermissionsBitField,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
+  ActionRowBuilder,
 } = require("discord.js");
 const { panelEmbed, panelRows, ticketPanelEmbed, ticketPanelRows, closeTicketRow } = require("./panel");
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const SCRIPT_URL = process.env.SCRIPT_URL || "Script not configured.";
+const AUTOPLAY_URL = process.env.AUTOPLAY_URL || SCRIPT_URL;
 const PANEL_CHANNEL_ID = process.env.PANEL_CHANNEL_ID;
 const TICKET_CATEGORY_ID = process.env.TICKET_CATEGORY_ID || "1585490635744608306";
 const STAFF_ROLE_IDS = (process.env.STAFF_ROLE_IDS || "1585490411563262012,1585490421570867250,1585490447508181072,1585490456542711839").split(",").map(s => s.trim()).filter(Boolean);
@@ -25,6 +30,7 @@ const SCRIPT_REPO = "cc-hub";
 const SCRIPT_PATH = "script.lua";
 const PUBLIC_RAW = `https://raw.githubusercontent.com/${SCRIPT_OWNER}/${SCRIPT_REPO}/main/${SCRIPT_PATH}`;
 const SCRIPT_KEY = process.env.SCRIPT_KEY || "nx9k2p7q4w";
+const VALID_KEY = "9289";
 
 if (!TOKEN) {
   console.error("Missing DISCORD_TOKEN");
@@ -144,11 +150,29 @@ client.on("interactionCreate", async (interaction) => {
     }
 
     if (interaction.isButton()) {
-      if (interaction.customId === "hub_script") {
-        return interaction.reply({
-          content: SCRIPT_URL,
-          ephemeral: true,
-        });
+      if (interaction.customId === "hub_script" || interaction.customId === "get_cchub") {
+        return interaction.reply({ content: SCRIPT_URL, ephemeral: true });
+      }
+      if (interaction.customId === "get_autoplay") {
+        return interaction.reply({ content: AUTOPLAY_URL, ephemeral: true });
+      }
+      if (interaction.customId === "redeem_key") {
+        const modal = new ModalBuilder()
+          .setCustomId("key_modal")
+          .setTitle("Redeem Key");
+        const input = new TextInputBuilder()
+          .setCustomId("key_input")
+          .setLabel("Enter your key")
+          .setStyle(TextInputStyle.Short)
+          .setRequired(true);
+        modal.addComponents(new ActionRowBuilder().addComponents(input));
+        return interaction.showModal(modal);
+      }
+      if (interaction.customId === "get_role") {
+        return interaction.reply({ content: "Role assignment not configured.", ephemeral: true });
+      }
+      if (interaction.customId === "reset_hwid") {
+        return interaction.reply({ content: "HWID reset not configured.", ephemeral: true });
       }
       if (interaction.customId === "open_ticket") {
         return createTicket(interaction);
@@ -161,6 +185,14 @@ client.on("interactionCreate", async (interaction) => {
         await interaction.reply({ content: "Closing ticket..." });
         setTimeout(() => ch.delete().catch(() => null), 2000);
       }
+    }
+
+    if (interaction.isModalSubmit() && interaction.customId === "key_modal") {
+      const key = interaction.fields.getTextInputValue("key_input").trim();
+      if (key === VALID_KEY) {
+        return interaction.reply({ content: "Key accepted. Use **Get Autoplay Script** or **CC Hub Script**.", ephemeral: true });
+      }
+      return interaction.reply({ content: "Invalid key.", ephemeral: true });
     }
   } catch (err) {
     console.error(err);
